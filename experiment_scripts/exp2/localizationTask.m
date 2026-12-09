@@ -44,7 +44,8 @@ window(1:0.005*fs) = yOnset;
 window((length(window) - 0.005*fs + 1):length(window)) = yOffset;
 s25 = am25 .* window;
 
-isi = 0.5;                          
+isi = 0.5;                          % 500 ms: offset of the first sound -> onset of the second
+nIsi = round(isi*fs);
 
 %% Initialize audio device
 InitializePsychSound(1);
