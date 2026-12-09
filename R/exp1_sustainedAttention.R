@@ -2,7 +2,8 @@
 # Experiment 1: Sustained attention task (Tables 1-2, Figures 3-4)
 # ============================================
 # Per participant x condition: median response time of correct trials and
-# error rate over all trials. 3-way RM-ANOVA (sound pressure level condition x
+# error rate over the trials with a response (trials without a response count
+# as neither correct nor incorrect). 3-way RM-ANOVA (sound pressure level condition x
 # standard location x target location), Holm-adjusted post hoc comparisons on
 # the estimated marginal means, inclusion Bayes factors across matched models,
 # Cousineau-Morey within-participant CIs, and response time differences from
@@ -25,12 +26,13 @@ data_filtered1 <- data_all1 %>% filter(trial >= 1)
 cat("[Exp1 Sustained] participants:", n_distinct(data_filtered1$participant),
     "  trials:", nrow(data_filtered1), "\n")
 
-# --- 2. Cell values: error rate (all trials; no response = error) and median RT (correct trials)
+# --- 2. Cell values: error rate (trials with a response; no response = neither) and median RT (correct trials)
 error_rate1 <- data_filtered1 %>%
   group_by(participant, loudness_condition, standard_distance, target) %>%
   summarise(total_trials = n(),
-            error_trials = sum(correct == 0),
-            error_rate   = mean(correct == 0),
+            responded_trials = sum(!no_response),
+            error_trials = sum(correct == 0 & !no_response),
+            error_rate   = error_trials / responded_trials,
             .groups = "drop")
 
 median_rt1 <- data_filtered1 %>%

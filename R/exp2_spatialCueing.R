@@ -21,7 +21,7 @@ data_all2 <- read.csv("data/exp2_spatial_cueing.csv") %>%
     participant = factor(participant),
     rt_ms  = rt_s * 1000,
     # trials without a response within 2 s (correct = NA) count as neither
-    # correct nor incorrect; they stay in the denominator of the error rate
+    # correct nor incorrect and are left out of the denominator of the error rate
     is_error = !is.na(correct) & correct == 0
   )
 
@@ -34,14 +34,16 @@ data_nocue2 <- data_all2 %>% filter(SOA == "nocue")
 # --- 2. Cell values ----------------------------------------------------------
 error_rate_cue2 <- data_cue2 %>%
   group_by(participant, SOA, cue, target) %>%
-  summarise(total_trials = n(), error_trials = sum(is_error), error_rate = mean(is_error), .groups = "drop") %>%
+  summarise(total_trials = n(), responded_trials = sum(!is.na(correct)), error_trials = sum(is_error),
+            error_rate = error_trials / responded_trials, .groups = "drop") %>%
   mutate(SOA = factor(SOA, levels = c("100ms", "400ms")),
          cue = factor(cue, levels = c("t0.3m", "t1.3m", "t2.3m")),
          target = factor(target, levels = c("t0.3m", "t1.3m", "t2.3m")))
 
 error_rate_nocue2 <- data_nocue2 %>%
   group_by(participant, target) %>%
-  summarise(total_trials = n(), error_trials = sum(is_error), error_rate = mean(is_error), .groups = "drop") %>%
+  summarise(total_trials = n(), responded_trials = sum(!is.na(correct)), error_trials = sum(is_error),
+            error_rate = error_trials / responded_trials, .groups = "drop") %>%
   mutate(target = factor(target, levels = c("t0.3m", "t1.3m", "t2.3m")))
 
 correct_cue2   <- data_cue2   %>% filter(!is.na(correct) & correct == 1)

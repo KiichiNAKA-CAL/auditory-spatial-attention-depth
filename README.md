@@ -57,7 +57,7 @@ All files in `data/` are comma-separated with a header row; `NA` marks a missing
 | `target_location` | location of the sound (m) |
 | `am_rate` | amplitude modulation rate of the sound (Hz) |
 | `rt_s` | response time from sound onset (s); `NA` when no response was made before the next sound |
-| `correct` | 1 = correct, 0 = incorrect or no response |
+| `correct` | 1 = correct, 0 = incorrect or no response (trials without a response are counted as neither correct nor incorrect in the analysis) |
 | `no_response` | `TRUE` for the trials without a response (0.3 % of the analysed trials) |
 
 ### `exp1_distance_discrimination.csv` — 7,560 rows (21 participants × 2 conditions × 180 trials)
