@@ -1,0 +1,23 @@
+{
+  "title": "Auditory spatial attention in the depth dimension: data and analysis code",
+  "upload_type": "dataset",
+  "description": "<p>Trial-level data, analysis scripts (R) and experiment scripts (MATLAB/Psychtoolbox) for the article <em>Auditory spatial attention in the depth dimension: Gradients around the attended distance and an advantage for sounds near the listener</em> by Naka, Yamasaki, Morita, Sun, Sakamoto, Nagata and Kitagawa (manuscript submitted for publication).</p><p>Two experiments examined auditory spatial attention along the depth dimension, with three loudspeakers placed in front of the listener at 0.3, 1.3 and 2.3 m: a sustained attention task (Experiment 1, N = 21) and a spatial cueing task (Experiment 2, N = 23), each accompanied by a distance discrimination task.</p><p>Contents: <code>data/</code>, trial-level data, one CSV file per task (no personal information); <code>AllExperimentsAnalysis.R</code> and <code>R/</code>, scripts that reproduce every table, figure and statistic reported in the article; <code>output/</code>, the tables and figures written by the scripts; <code>experiment_scripts/</code>, the MATLAB scripts of the four tasks. README.md gives the column definitions and the correspondence between the output files and the article.</p><p>Licences: the data are licensed under CC BY 4.0 (DATA_LICENSE.md) and the code under the MIT License (LICENSE).</p>",
+  "creators": [
+    {"name": "Naka, Kiichi", "affiliation": "University of Nagasaki", "orcid": "0000-0001-6476-0058"},
+    {"name": "Yamasaki, Daiki", "affiliation": "Kyoto University"},
+    {"name": "Morita, Marie M.", "affiliation": "Ritsumeikan University"},
+    {"name": "Sun, Yue", "affiliation": "Ritsumeikan University"},
+    {"name": "Sakamoto, Shinichi", "affiliation": "The University of Tokyo"},
+    {"name": "Nagata, Noriko", "affiliation": "Kwansei Gakuin University"},
+    {"name": "Kitagawa, Norimichi", "affiliation": "Ritsumeikan University; Yoshika Institute of Psychology"}
+  ],
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "auditory spatial attention",
+    "depth perception",
+    "sustained attention",
+    "spatial cueing",
+    "peripersonal space"
+  ]
+}

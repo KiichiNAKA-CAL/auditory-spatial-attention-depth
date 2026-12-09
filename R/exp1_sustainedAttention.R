@@ -5,7 +5,8 @@
 # error rate over all trials. 3-way RM-ANOVA (sound pressure level condition x
 # standard location x target location), Holm-adjusted post hoc comparisons on
 # the estimated marginal means, inclusion Bayes factors across matched models,
-# Cousineau-Morey within-participant CIs.
+# Cousineau-Morey within-participant CIs, and response time differences from
+# the standard location (Figure 3b).
 
 dirs1 <- create_output_dirs(file.path(dir_output_root, "exp1_sustainedAttention"))
 
@@ -111,34 +112,65 @@ bf_error_rate_models1 <- anovaBF(
 write.csv(make_bf_table(bayesfactor_inclusion(bf_error_rate_models1, match_models = TRUE)),
           file.path(dirs1$anova, "bf_inclusion_error_rate.csv"), row.names = FALSE)
 
-# --- 7. Figures 3 and 4 (x = target, colour/shape = standard, panels = SPL condition)
-cr_seg1 <- c(5, 86); cr_tick1 <- c(50, 2)
-
+# --- 7. Figure 3 (a: response times; b: response time differences) ----------
+# (a) x = target location, colour/shape = standard location, one panel per
+# sound pressure level condition; black outline = target at the standard location.
 df_cm_median_rt_split1 <- median_rt1 %>%
   cm_ci("median_rt", c("loudness_condition", "standard_distance", "target")) %>%
   relabel_distance_cols(c("target", "standard_distance"))
 g_cm_median_rt1_unmatched <- make_distance_plot(filter(df_cm_median_rt_split1, loudness_condition == "Unmatched"), "target", "standard_distance",
-                                                 "Response time [ms]", plot_title = "Loudness-unmatched", legend_title = "Standard",
-                                                 x_axis_text_color = plot_colors)
+                                                 "Response time [ms]", plot_title = "Loudness-unmatched", legend_title = "Standard")
 g_cm_median_rt1_matched <- make_distance_plot(filter(df_cm_median_rt_split1, loudness_condition == "Matched"), "target", "standard_distance",
-                                               "Response time [ms]", plot_title = "Loudness-matched", legend_title = "Standard",
-                                               x_axis_text_color = plot_colors)
-save_gap_figure_split(g_cm_median_rt1_unmatched, g_cm_median_rt1_matched, dirs1, "plot_median_rt_cm",
-                       c(10, 480), c(0, 720), c(100, 20), width = 12, height = 5,
-                       legend_margin = c(top = 0, right = 0, bottom = -315, left = 0))
+                                               "Response time [ms]", plot_title = "Loudness-matched", legend_title = "Standard")
 
+# (b) Response time difference = each participant's median RT to a target minus
+# that to the target at the standard location, for the same standard location
+# and sound pressure level condition. Four series: targets farther from the
+# listener than the 0.3 m and 1.3 m standards (s03_away, s13_away) and nearer
+# than the 1.3 m and 2.3 m standards (s13_toward, s23_toward); distance = shift
+# from the standard location (m). lower/upper = 95% CI of the mean difference
+# (t distribution, df = N - 1).
+location_m1 <- c(t0.3m = .3, t1.3m = 1.3, t2.3m = 2.3, near = .3, mid = 1.3, far = 2.3)
+rt_difference1 <- median_rt1 %>%
+  mutate(shift = round(unname(location_m1[as.character(target)]) -
+                         unname(location_m1[as.character(standard_distance)]), 1)) %>%
+  group_by(participant, loudness_condition, standard_distance) %>%
+  mutate(difference = median_rt - median_rt[shift == 0]) %>%
+  ungroup()
+summary_rt_difference1 <- bind_rows(
+  rt_difference1 %>% filter(standard_distance == "near", shift >= 0) %>% mutate(series = "s03_away"),
+  rt_difference1 %>% filter(standard_distance == "mid",  shift >= 0) %>% mutate(series = "s13_away"),
+  rt_difference1 %>% filter(standard_distance == "mid",  shift <= 0) %>% mutate(series = "s13_toward"),
+  rt_difference1 %>% filter(standard_distance == "far",  shift <= 0) %>% mutate(series = "s23_toward")) %>%
+  mutate(series = factor(series, levels = rt_difference_series), distance = abs(shift)) %>%
+  group_by(loudness_condition, series, distance) %>%
+  summarise(n = n(), mean = mean(difference), sd = sd(difference),
+            half = ifelse(sd > 0, qt(.975, n - 1) * sd / sqrt(n), NA_real_), .groups = "drop") %>%
+  mutate(lower = mean - half, upper = mean + half) %>%
+  select(-half)
+write.csv(summary_rt_difference1, file.path(dirs1$tables, "summary_rt_difference.csv"), row.names = FALSE)
+g_rt_difference1_unmatched <- make_rt_difference_plot(filter(summary_rt_difference1, loudness_condition == "Unmatched"),
+                                                      "Loudness-unmatched")
+g_rt_difference1_matched <- make_rt_difference_plot(filter(summary_rt_difference1, loudness_condition == "Matched"),
+                                                    "Loudness-matched")
+
+save_gap_figure_split_with_panel_b(g_cm_median_rt1_unmatched, g_cm_median_rt1_matched,
+                                   g_rt_difference1_unmatched, g_rt_difference1_matched, dirs1,
+                                   "plot_median_rt_cm", c(10, 480), c(0, 720), c(100, 20),
+                                   width = 12, height = 10.7)
+
+# --- 8. Figure 4 (correct rates on a 0-100% axis without a break) ------------
 df_cm_correct_ratio_split1 <- error_rate1 %>%
   cm_ci("error_rate", c("loudness_condition", "standard_distance", "target")) %>%
   to_correct_ratio() %>%
   relabel_distance_cols(c("target", "standard_distance"))
+cr_full_axis1 <- list(scale_y_continuous(limits = c(0, 101.5), breaks = seq(0, 100, 20), expand = c(0, 0)),
+                      theme(axis.line = element_line(color = "black", linewidth = .4)))
 g_cm_correct_ratio1_unmatched <- make_distance_plot(filter(df_cm_correct_ratio_split1, loudness_condition == "Unmatched"), "target", "standard_distance",
-                                                     "Correct rate [%]", plot_title = "Loudness-unmatched", legend_title = "Standard",
-                                                     x_axis_text_color = plot_colors)
+                                                     "Correct rate [%]", plot_title = "Loudness-unmatched", legend_title = "Standard") + cr_full_axis1
 g_cm_correct_ratio1_matched <- make_distance_plot(filter(df_cm_correct_ratio_split1, loudness_condition == "Matched"), "target", "standard_distance",
-                                                   "Correct rate [%]", plot_title = "Loudness-matched", legend_title = "Standard",
-                                                   x_axis_text_color = plot_colors)
-save_gap_figure_split(g_cm_correct_ratio1_unmatched, g_cm_correct_ratio1_matched, dirs1, "plot_correct_ratio_cm",
-                       cr_seg1, c(0, 101), cr_tick1, width = 12, height = 5,
-                       legend_margin = c(top = 0, right = 0, bottom = -315, left = 0))
+                                                   "Correct rate [%]", plot_title = "Loudness-matched", legend_title = "Standard") + cr_full_axis1
+save_split_figure(g_cm_correct_ratio1_unmatched, g_cm_correct_ratio1_matched, dirs1, "plot_correct_ratio_cm",
+                  width = 12, height = 5)
 
 cat("[Exp1 Sustained] done\n")

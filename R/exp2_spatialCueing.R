@@ -1,12 +1,12 @@
 # ============================================
-# Experiment 2: Spatial cueing task (Tables 3-4, Figures 8-9)
+# Experiment 2: Spatial cueing task (Tables 3-4, Figures 7-8)
 # ============================================
 # Cued trials: 3-way RM-ANOVA (SOA x cue location x target location) on the
 # per-participant median RT of correct trials and on the error rate; Holm-
 # adjusted post hoc comparisons; inclusion Bayes factors across matched models.
 # No-cue trials: separate 1-way RM-ANOVA (target location). Cousineau-Morey
-# within-participant CIs. Finally, the descriptive comparison of the first and
-# second halves of the session reported in the Results.
+# within-participant CIs, and response time differences from the cued location
+# (Figure 7b).
 
 dirs2 <- create_output_dirs(file.path(dir_output_root, "exp2_spatialCueing"))
 
@@ -158,56 +158,71 @@ bf_nocue_er_val2 <- extractBF(bf_error_rate_nocue_model2)$bf
 write.csv(data.frame(effect = "target", BF10 = bf_nocue_er_val2, BF01 = 1 / bf_nocue_er_val2),
           file.path(dirs2$anova, "bf_error_rate_nocue.csv"), row.names = FALSE)
 
-# --- 7. Figures 8 and 9 (x = target, colour/shape = cue, panels = SOA) -------
+# --- 7. Figure 7 (a: response times; b: response time differences) ----------
+# (a) x = target location, colour/shape = cue location, one panel per SOA, with
+# the no-cue condition overlaid in gray (dashed line, open circles; the no-cue
+# values are the same in both panels); black outline = target at the cued location.
 rt_seg_cm2 <- c(10, 560); rt_tick_cm2 <- c(20, 20)
-cr_seg2 <- c(5, 86); cr_tick2 <- c(50, 2)
 
 df_cm_median_rt_nocue2 <- correct_nocue2 %>%
   group_by(participant, target) %>% summarise(median_rt = median(rt_ms), .groups = "drop") %>%
   cm_ci("median_rt", "target") %>% relabel_distance_cols("target")
 
-# Figure 8: cued series per SOA panel with the no-cue condition overlaid in
-# gray (dashed line, open circles); the no-cue values are the same in both panels.
 df_cm_median_rt_split2 <- median_rt_cue2 %>%
   cm_ci("median_rt", c("SOA", "cue", "target")) %>% relabel_distance_cols(c("target", "cue"))
 g_cm_median_rt_100ms2 <- make_distance_plot_with_nocue(filter(df_cm_median_rt_split2, SOA == "100ms"), df_cm_median_rt_nocue2, plot_title = "SOA 100 ms")
 g_cm_median_rt_400ms2 <- make_distance_plot_with_nocue(filter(df_cm_median_rt_split2, SOA == "400ms"), df_cm_median_rt_nocue2, plot_title = "SOA 400 ms")
-save_gap_figure_split(g_cm_median_rt_100ms2, g_cm_median_rt_400ms2, dirs2, "plot_median_rt_split_soa_cm", rt_seg_cm2, c(0, 665), rt_tick_cm2, width = 12, height = 5,
-                       legend_margin = c(top = 0, right = 0, bottom = -315, left = 0))
 
-# Figure 9: correct rates per SOA panel
+# (b) Response time difference = each participant's median RT to a target minus
+# that to the target at the cued location, for the same cue location and SOA.
+# Four series: targets farther from the listener than the 0.3 m and 1.3 m cues
+# (s03_away, s13_away) and nearer than the 1.3 m and 2.3 m cues (s13_toward,
+# s23_toward); distance = distance from the cued location (m). lower/upper =
+# 95% CI of the mean difference (t distribution, df = N - 1). The no-cue
+# condition has no cued location and is not included.
+location_m2 <- c(t0.3m = .3, t1.3m = 1.3, t2.3m = 2.3)
+rt_difference2 <- median_rt_cue2 %>%
+  mutate(shift = round(unname(location_m2[as.character(target)]) -
+                         unname(location_m2[as.character(cue)]), 1)) %>%
+  group_by(participant, SOA, cue) %>%
+  mutate(difference = median_rt - median_rt[shift == 0]) %>%
+  ungroup()
+summary_rt_difference2 <- bind_rows(
+  rt_difference2 %>% filter(cue == "t0.3m", shift >= 0) %>% mutate(series = "s03_away"),
+  rt_difference2 %>% filter(cue == "t1.3m", shift >= 0) %>% mutate(series = "s13_away"),
+  rt_difference2 %>% filter(cue == "t1.3m", shift <= 0) %>% mutate(series = "s13_toward"),
+  rt_difference2 %>% filter(cue == "t2.3m", shift <= 0) %>% mutate(series = "s23_toward")) %>%
+  mutate(series = factor(series, levels = rt_difference_series), distance = abs(shift)) %>%
+  group_by(SOA, series, distance) %>%
+  summarise(n = n(), mean = mean(difference), sd = sd(difference),
+            half = ifelse(sd > 0, qt(.975, n - 1) * sd / sqrt(n), NA_real_), .groups = "drop") %>%
+  mutate(lower = mean - half, upper = mean + half) %>%
+  select(-half)
+write.csv(summary_rt_difference2, file.path(dirs2$tables, "summary_rt_difference.csv"), row.names = FALSE)
+g_rt_difference_100ms2 <- make_rt_difference_plot(filter(summary_rt_difference2, SOA == "100ms"), "SOA 100 ms",
+                                                  "Cue location", "Target relative to cue",
+                                                  "Response time difference [ms]", "Distance from the cued location [m]",
+                                                  c(-80, 100), seq(-80, 100, 20))
+g_rt_difference_400ms2 <- make_rt_difference_plot(filter(summary_rt_difference2, SOA == "400ms"), "SOA 400 ms",
+                                                  "Cue location", "Target relative to cue",
+                                                  "Response time difference [ms]", "Distance from the cued location [m]",
+                                                  c(-80, 100), seq(-80, 100, 20))
+
+save_gap_figure_split_with_panel_b(g_cm_median_rt_100ms2, g_cm_median_rt_400ms2,
+                                   g_rt_difference_100ms2, g_rt_difference_400ms2, dirs2,
+                                   "plot_median_rt_split_soa_cm", rt_seg_cm2, c(0, 665), rt_tick_cm2,
+                                   width = 12, height = 10.7)
+
+# --- 8. Figure 8 (correct rates on a 0-100% axis without a break) ------------
 df_cm_correct_ratio_split2 <- error_rate_cue2 %>%
   cm_ci("error_rate", c("SOA", "cue", "target")) %>% to_correct_ratio() %>% relabel_distance_cols(c("target", "cue"))
-g_cm_correct_ratio_100ms2 <- make_distance_plot(filter(df_cm_correct_ratio_split2, SOA == "100ms"), "target", "cue", "Correct rate [%]", plot_title = "SOA 100 ms", legend_title = "Cue location")
-g_cm_correct_ratio_400ms2 <- make_distance_plot(filter(df_cm_correct_ratio_split2, SOA == "400ms"), "target", "cue", "Correct rate [%]", plot_title = "SOA 400 ms", legend_title = "Cue location")
-save_gap_figure_split(g_cm_correct_ratio_100ms2, g_cm_correct_ratio_400ms2, dirs2, "plot_correct_ratio_split_soa_cm", cr_seg2, c(0, 101), cr_tick2, width = 12, height = 5,
-                       legend_margin = c(top = 0, right = 0, bottom = -315, left = 0))
-
-# --- 8. First versus second half of the session (descriptive; Results 3.2.1)
-# Per participant and half (trials 1-315 vs 316-630, presentation order):
-#   nearest advantage   = mean median RT (targets 1.3 and 2.3 m) - median RT (target 0.3 m)
-#   cue validity effect = mean median RT (cue != target) - mean median RT (cue == target)
-# Cells = SOA x cue x target medians of correct trials, equally weighted.
-cells_half2 <- correct_cue2 %>%
-  mutate(half = factor(if_else(trial <= 315, "first", "second"), levels = c("first", "second"))) %>%
-  group_by(participant, half, SOA, cue, target) %>%
-  summarise(median_rt = median(rt_ms), .groups = "drop")
-
-effects_half2 <- cells_half2 %>%
-  group_by(participant, half) %>%
-  summarise(
-    nearest_advantage   = mean(median_rt[target != "t0.3m"]) - mean(median_rt[target == "t0.3m"]),
-    cue_validity_effect = mean(median_rt[as.character(cue) != as.character(target)]) -
-                          mean(median_rt[as.character(cue) == as.character(target)]),
-    .groups = "drop"
-  )
-
-session_halves2 <- effects_half2 %>%
-  pivot_longer(c(nearest_advantage, cue_validity_effect), names_to = "effect", values_to = "value_ms") %>%
-  mutate(effect = factor(effect, levels = c("nearest_advantage", "cue_validity_effect"))) %>%
-  group_by(effect, half) %>%
-  summarise(n = n(), mean_ms = mean(value_ms), sd_ms = sd(value_ms), .groups = "drop")
-write.csv(session_halves2, file.path(dirs2$tables, "session_halves.csv"), row.names = FALSE)
-print(session_halves2)
+cr_full_axis2 <- list(scale_y_continuous(limits = c(0, 101.5), breaks = seq(0, 100, 20), expand = c(0, 0)),
+                      theme(axis.line = element_line(color = "black", linewidth = .4)))
+g_cm_correct_ratio_100ms2 <- make_distance_plot(filter(df_cm_correct_ratio_split2, SOA == "100ms"), "target", "cue", "Correct rate [%]",
+                                                plot_title = "SOA 100 ms", legend_title = "Cue location") + cr_full_axis2
+g_cm_correct_ratio_400ms2 <- make_distance_plot(filter(df_cm_correct_ratio_split2, SOA == "400ms"), "target", "cue", "Correct rate [%]",
+                                                plot_title = "SOA 400 ms", legend_title = "Cue location") + cr_full_axis2
+save_split_figure(g_cm_correct_ratio_100ms2, g_cm_correct_ratio_400ms2, dirs2, "plot_correct_ratio_split_soa_cm",
+                  width = 12, height = 5)
 
 cat("[Exp2 SpatialCueing] done\n")

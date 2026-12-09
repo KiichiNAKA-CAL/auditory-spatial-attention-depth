@@ -56,6 +56,8 @@ chance_test1 <- loc_by_pair1 %>%
             t = unname(t.test(correct_ratio, mu = 0.5)$statistic),
             df = unname(t.test(correct_ratio, mu = 0.5)$parameter),
             p = t.test(correct_ratio, mu = 0.5)$p.value,
+            # half-width of the between-participant 95% CI of the mean (reported in the text)
+            ci95_half_pct = unname(diff(t.test(correct_ratio, mu = 0.5)$conf.int)) / 2 * 100,
             n_at_or_below_chance = sum(correct_ratio <= 0.5),
             .groups = "drop")
 write.csv(chance_test1, file.path(dirs1L$anova, "chance_test_correct_ratio.csv"), row.names = FALSE)

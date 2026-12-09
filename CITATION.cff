@@ -25,11 +25,13 @@ authors:
   - family-names: Kitagawa
     given-names: Norimichi
     affiliation: "Ritsumeikan University; Yoshika Institute of Psychology"
-version: 1.0.2
-date-released: "2026-10-09"
+version: 1.1.0
+date-released: "2026-12-09"
 repository-code: "https://github.com/KiichiNAKA-CAL/auditory-spatial-attention-depth"
 doi: "10.5281/zenodo.23265042"
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 keywords:
   - auditory spatial attention
   - depth perception

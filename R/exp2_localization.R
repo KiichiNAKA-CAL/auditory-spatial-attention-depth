@@ -1,5 +1,5 @@
 # ============================================
-# Experiment 2: Distance discrimination task (Figure 10)
+# Experiment 2: Distance discrimination task (Figure 9)
 # ============================================
 # Same task and coding as R/exp1_localization.R, run once (loudness-matched
 # sound pressure levels), so there is a single within-participant factor (pair).
@@ -50,11 +50,13 @@ chance_test2 <- loc_by_pair2 %>%
             t = unname(t.test(correct_ratio, mu = 0.5)$statistic),
             df = unname(t.test(correct_ratio, mu = 0.5)$parameter),
             p = t.test(correct_ratio, mu = 0.5)$p.value,
+            # half-width of the between-participant 95% CI of the mean (reported in the text)
+            ci95_half_pct = unname(diff(t.test(correct_ratio, mu = 0.5)$conf.int)) / 2 * 100,
             n_at_or_below_chance = sum(correct_ratio <= 0.5),
             .groups = "drop")
 write.csv(chance_test2, file.path(dirs2L$anova, "chance_test_correct_ratio.csv"), row.names = FALSE)
 
-# --- Figure 10: raincloud per pair --------------------------------------------
+# --- Figure 9: raincloud per pair --------------------------------------------
 raincloud_loc2 <- loc_by_pair2 %>% mutate(correct_ratio = correct_ratio * 100) %>% relabel_pair_col()
 g_raincloud_loc2 <- make_raincloud(raincloud_loc2, "pair", "correct_ratio", "Correct rate [%]",
                                     dots_binwidth = 1, x_label = "Distance pair",
