@@ -264,32 +264,13 @@ save_split_figure <- function(g1, g2, dirs, file_name, width = 12, height = 5, r
   dev.off()
 }
 
-# Save one pre-built ggplot as a gg.gap axis-break figure (PNG, 150 dpi;
-# Figure 9). For print-resolution output change `res` (e.g. 600).
-save_gap_figure <- function(g, dirs, file_name, segments, ylim, tick_width,
-                             width = 6, height = 5, rel_heights = c(0, 0.2, 0, 1),
-                             legend_margin = NULL, res = 150) {
-  gapped <- gg.gap(plot = g, segments = segments, ylim = ylim,
-                    tick_width = tick_width, rel_heights = rel_heights)
+# Figures 5 and 9: save one pre-built plot (a ggplot, or panels combined with
+# plot_grid) WITHOUT an axis break. PNG, 150 dpi. For print-resolution output
+# change `res` (e.g. 600).
+save_figure <- function(g, dirs, file_name, width = 6, height = 5, res = 150) {
   png(filename = file.path(dirs$figures, paste0(file_name, ".png")),
       width = width, height = height, units = "in", res = res)
-  print(gapped)
-  if (!is.null(legend_margin)) suppressWarnings(add.legend(plot = g, margin = legend_margin))
-  dev.off()
-}
-
-# Save two pre-built ggplots side by side, each independently gg.gap'd,
-# combined via cowplot (Figure 5).
-save_gap_figure_split <- function(g1, g2, dirs, file_name, segments, ylim, tick_width,
-                                   width = 9, height = 5, rel_heights = c(0, 0.2, 0, 1),
-                                   legend_margin = NULL, res = 150) {
-  p1 <- gg.gap(plot = g1, segments = segments, ylim = ylim, tick_width = tick_width, rel_heights = rel_heights)
-  p2 <- gg.gap(plot = g2, segments = segments, ylim = ylim, tick_width = tick_width, rel_heights = rel_heights)
-  combined <- plot_grid(p1, p2, ncol = 2)
-  png(filename = file.path(dirs$figures, paste0(file_name, ".png")),
-      width = width, height = height, units = "in", res = res)
-  print(combined)
-  if (!is.null(legend_margin)) suppressWarnings(add.legend(plot = g1, margin = legend_margin))
+  print(g)
   dev.off()
 }
 

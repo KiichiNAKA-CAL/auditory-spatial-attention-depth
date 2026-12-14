@@ -63,7 +63,13 @@ chance_test1 <- loc_by_pair1 %>%
 write.csv(chance_test1, file.path(dirs1L$anova, "chance_test_correct_ratio.csv"), row.names = FALSE)
 
 # --- Figure 5: raincloud per pair, one panel per sound pressure level condition
-rc_seg1 <- c(5, 30); rc_ylim1 <- c(0, 101); rc_tick1 <- c(50, 10)
+# Correct rates are shown on a 0-100% axis without a break. The upper limit is
+# 101.5 so that the dots at 100% are not clipped; coord_cartesian() leaves the
+# data of the half-eyes and box plots unchanged.
+rc_full_axis1 <- list(coord_cartesian(ylim = c(0, 101.5)),
+                      scale_y_continuous(breaks = seq(0, 100, 10), expand = c(0, 0)),
+                      theme(panel.border = element_blank(),
+                            axis.line = element_line(color = "black", linewidth = .4)))
 raincloud_loc_split1 <- loc_by_pair1 %>% mutate(correct_ratio = correct_ratio * 100) %>% relabel_pair_col()
 make_loc_raincloud1 <- function(cond, title) {
   make_raincloud(filter(raincloud_loc_split1, loudness_condition == cond),
@@ -75,7 +81,7 @@ make_loc_raincloud1 <- function(cond, title) {
 }
 g_raincloud_loc_unmatched1 <- make_loc_raincloud1("Unmatched", "Loudness-unmatched")
 g_raincloud_loc_matched1   <- make_loc_raincloud1("Matched", "Loudness-matched")
-save_gap_figure_split(g_raincloud_loc_unmatched1, g_raincloud_loc_matched1, dirs1L,
-                      "raincloud_correct_ratio_split", rc_seg1, rc_ylim1, rc_tick1, width = 12, height = 5)
+save_figure(plot_grid(g_raincloud_loc_unmatched1 + rc_full_axis1, g_raincloud_loc_matched1 + rc_full_axis1, ncol = 2),
+            dirs1L, "raincloud_correct_ratio_split", width = 12, height = 5)
 
 cat("[Exp1 Localization] done\n")

@@ -25,8 +25,8 @@ authors:
   - family-names: Kitagawa
     given-names: Norimichi
     affiliation: "Ritsumeikan University; Yoshika Institute of Psychology"
-version: 1.2.0
-date-released: "2026-12-09"
+version: 1.2.1
+date-released: "2026-12-14"
 repository-code: "https://github.com/KiichiNAKA-CAL/auditory-spatial-attention-depth"
 doi: "10.5281/zenodo.23265042"
 license:

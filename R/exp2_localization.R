@@ -61,7 +61,11 @@ raincloud_loc2 <- loc_by_pair2 %>% mutate(correct_ratio = correct_ratio * 100) %
 g_raincloud_loc2 <- make_raincloud(raincloud_loc2, "pair", "correct_ratio", "Correct rate [%]",
                                     dots_binwidth = 1, x_label = "Distance pair",
                                     fill_values = pair_gray_values, x_axis_text_color = "black")
-save_gap_figure(g_raincloud_loc2, dirs2L, "raincloud_correct_ratio",
-                segments = c(5, 30), ylim = c(0, 101), tick_width = c(50, 10), width = 6, height = 5)
+# Correct rates are shown on a 0-100% axis without a break (as in Figure 5).
+rc_full_axis2 <- list(coord_cartesian(ylim = c(0, 101.5)),
+                      scale_y_continuous(breaks = seq(0, 100, 10), expand = c(0, 0)),
+                      theme(panel.border = element_blank(),
+                            axis.line = element_line(color = "black", linewidth = .4)))
+save_figure(g_raincloud_loc2 + rc_full_axis2, dirs2L, "raincloud_correct_ratio", width = 6, height = 5)
 
 cat("[Exp2 Localization] done\n")
