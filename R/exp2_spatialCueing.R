@@ -4,9 +4,10 @@
 # Cued trials: 3-way RM-ANOVA (SOA x cue location x target location) on the
 # per-participant median RT of correct trials and on the error rate; Holm-
 # adjusted post hoc comparisons; inclusion Bayes factors across matched models.
-# No-cue trials: separate 1-way RM-ANOVA (target location). Cousineau-Morey
-# within-participant CIs, and response time differences from the cued location
-# (Figure 7b).
+# No-cue trials: separate 1-way RM-ANOVA (target location). Cued vs. no-cue
+# trials: 2-way RM-ANOVA (cue condition x target location; Results text).
+# Cousineau-Morey within-participant CIs, and response time differences from
+# the cued location (Figure 7b).
 
 dirs2 <- create_output_dirs(file.path(dir_output_root, "exp2_spatialCueing"))
 
@@ -128,6 +129,72 @@ write.csv(as.data.frame(posthoc_soa_median_rt2),           file.path(dirs2$posth
 write.csv(as.data.frame(posthoc_target_by_soa_median_rt2), file.path(dirs2$posthoc, "posthoc_target_by_soa_median_rt.csv"), row.names = FALSE)
 write.csv(as.data.frame(posthoc_soa_by_target_median_rt2), file.path(dirs2$posthoc, "posthoc_soa_by_target_median_rt.csv"), row.names = FALSE)
 write.csv(as.data.frame(posthoc_soa_error_rate2),          file.path(dirs2$posthoc, "posthoc_soa_error_rate.csv"), row.names = FALSE)
+
+# --- 5b. Cued vs. no-cue trials (Results text) -------------------------------
+# 2-way RM-ANOVA (cue condition x target location) testing whether responses
+# were faster with a cue than without one and whether that difference depended
+# on the target location. Cue condition has three levels: no cue, 100 ms SOA
+# and 400 ms SOA. For the cued trials, the cell values (participant x SOA x cue
+# location x target location, 30 trials per cell) are averaged across the three
+# cue locations, so every value entering the ANOVA rests on 30-trial cells, as
+# in the no-cue condition. Reported in the text only (not in Table 4), so no
+# Bayes factors are computed.
+cuecond_levels2 <- c("nocue", "SOA100ms", "SOA400ms")
+
+median_rt_cuecond2 <- bind_rows(
+  median_rt_cue2 %>%
+    group_by(participant, SOA, target) %>%
+    summarise(median_rt = mean(median_rt), .groups = "drop") %>%
+    transmute(participant, cue_condition = paste0("SOA", SOA), target, median_rt),
+  median_rt_nocue2 %>%
+    transmute(participant, cue_condition = "nocue", target, median_rt)
+) %>%
+  mutate(cue_condition = factor(cue_condition, levels = cuecond_levels2))
+
+error_rate_cuecond2 <- bind_rows(
+  error_rate_cue2 %>%
+    group_by(participant, SOA, target) %>%
+    summarise(error_rate = mean(error_rate), .groups = "drop") %>%
+    transmute(participant, cue_condition = paste0("SOA", SOA), target, error_rate),
+  error_rate_nocue2 %>%
+    transmute(participant, cue_condition = "nocue", target, error_rate)
+) %>%
+  mutate(cue_condition = factor(cue_condition, levels = cuecond_levels2))
+
+write.csv(median_rt_cuecond2,  file.path(dirs2$tables, "median_rt_by_cuecond.csv"),  row.names = FALSE)
+write.csv(error_rate_cuecond2, file.path(dirs2$tables, "error_rate_by_cuecond.csv"), row.names = FALSE)
+
+summary_median_rt_cuecond2 <- median_rt_cuecond2 %>% group_by(cue_condition, target) %>%
+  summarise(M_ms = round(mean(median_rt), 1), SD = round(sd(median_rt), 1), .groups = "drop")
+summary_error_rate_cuecond2 <- error_rate_cuecond2 %>% group_by(cue_condition, target) %>%
+  summarise(M_pct = round(mean(error_rate) * 100, 1), SD = round(sd(error_rate) * 100, 1), .groups = "drop")
+
+# no-cue minus cued, for each target location and SOA: the descriptive
+# differences quoted with the cue condition x target location interaction
+diff_nocue_cued_median_rt2 <- median_rt_cuecond2 %>%
+  pivot_wider(names_from = cue_condition, values_from = median_rt) %>%
+  transmute(participant, target,
+            nocue_minus_SOA100ms = nocue - SOA100ms,
+            nocue_minus_SOA400ms = nocue - SOA400ms) %>%
+  pivot_longer(starts_with("nocue_minus"), names_to = "contrast", values_to = "diff_ms") %>%
+  group_by(contrast, target) %>%
+  summarise(M_diff_ms = round(mean(diff_ms), 1), SD = round(sd(diff_ms), 1), .groups = "drop")
+
+write.csv(summary_median_rt_cuecond2,  file.path(dirs2$tables, "summary_median_rt_cuecond.csv"),  row.names = FALSE)
+write.csv(summary_error_rate_cuecond2, file.path(dirs2$tables, "summary_error_rate_cuecond.csv"), row.names = FALSE)
+write.csv(diff_nocue_cued_median_rt2,  file.path(dirs2$tables, "diff_nocue_minus_cued_median_rt.csv"), row.names = FALSE)
+
+anova_median_rt_cuecond2  <- aov_ez(id = "participant", dv = "median_rt",  data = median_rt_cuecond2,  within = c("cue_condition", "target"))
+anova_error_rate_cuecond2 <- aov_ez(id = "participant", dv = "error_rate", data = error_rate_cuecond2, within = c("cue_condition", "target"))
+
+cat("\n[Exp2 SpatialCueing] === ANOVA: median RT (cued vs. no cue) ===\n");  print(nice(anova_median_rt_cuecond2, es = c("pes", "ges")))
+cat("\n[Exp2 SpatialCueing] === ANOVA: error rate (cued vs. no cue) ===\n"); print(nice(anova_error_rate_cuecond2, es = c("pes", "ges")))
+
+write_anova_trio(anova_median_rt_cuecond2,  "median_rt_cuecond")
+write_anova_trio(anova_error_rate_cuecond2, "error_rate_cuecond")
+
+posthoc_cuecond_median_rt2 <- pairs(emmeans(anova_median_rt_cuecond2, ~ cue_condition), adjust = "holm")
+write.csv(as.data.frame(posthoc_cuecond_median_rt2), file.path(dirs2$posthoc, "posthoc_cuecond_median_rt.csv"), row.names = FALSE)
 
 # --- 6. Bayes factors (Table 4) ----------------------------------------------
 cat("[Exp2 SpatialCueing] Computing Bayes factors (median RT, cued)...\n")

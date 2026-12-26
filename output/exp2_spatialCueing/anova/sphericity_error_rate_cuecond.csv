@@ -1,0 +1,4 @@
+"Effect","Mauchly_W","Mauchly_p","sphericity_violated","GG_eps","HF_eps","p_GG","p_HF"
+"cue_condition",0.6238,0.007,TRUE,0.7267,0.7647,0.1154,0.1128
+"target",0.6845,0.0187,TRUE,0.7601,0.8049,0.4269,0.433
+"cue_condition:target",0.2762,0.0019,TRUE,0.5818,0.6548,0.3024,0.3033

@@ -1,0 +1,10 @@
+"cue_condition","target","M_pct","SD"
+"nocue","t0.3m",2.9,4.1
+"nocue","t1.3m",5.3,5.8
+"nocue","t2.3m",4.8,10.7
+"SOA100ms","t0.3m",5.5,7.7
+"SOA100ms","t1.3m",5.8,5.2
+"SOA100ms","t2.3m",4.7,5.5
+"SOA400ms","t0.3m",3.8,5.1
+"SOA400ms","t1.3m",4.3,3.7
+"SOA400ms","t2.3m",4,6
